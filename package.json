@@ -1,0 +1,33 @@
+{
+  "name": "express-beanstalk-app",
+  "version": "1.0.0",
+  "description": "Basic Express.js application for AWS Elastic Beanstalk",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "setup:eb": "chmod +x setup-eb.sh && ./setup-eb.sh",
+    "deploy": "eb deploy",
+    "status": "eb status",
+    "logs": "eb logs",
+    "open": "eb open"
+  },
+  "keywords": [
+    "express",
+    "aws",
+    "elastic-beanstalk"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}
+

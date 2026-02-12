@@ -1,0 +1,348 @@
+# Express.js AWS Elastic Beanstalk Application
+
+A basic Express.js application configured for deployment on AWS Elastic Beanstalk.
+
+## Features
+
+- Express.js server with basic routes
+- Health check endpoint
+- AWS Elastic Beanstalk configuration
+- Environment-aware configuration
+
+## Local Development
+
+1. Install dependencies:
+```bash
+npm install
+```
+
+2. Run the application:
+```bash
+npm start
+```
+
+For development with auto-reload:
+```bash
+npm run dev
+```
+
+The server will start on `http://localhost:8080`
+
+## AWS Elastic Beanstalk Deployment - Step-by-Step Guide
+
+### Quick Start (Automated Setup)
+
+For automated setup, use the provided scripts:
+
+**Step 1: Run setup script to check and install prerequisites**
+```bash
+npm run setup
+```
+This script will:
+- Check for Node.js and npm
+- Check for AWS CLI (offer to install if missing)
+- Check for EB CLI (offer to install if missing)
+- Install npm dependencies
+- Check AWS credentials configuration
+
+**Step 2: Configure and setup EB environment**
+
+1. Copy the example environment file:
+```bash
+cp .env.example .env
+```
+
+2. Edit `.env` with your configuration:
+```bash
+# Edit .env file with your values
+EB_REGION=eu-central-1
+EB_APP_NAME=express-beanstalk
+EB_ENV_NAME=express-beanstalk-dev
+EB_CNAME_PREFIX=express-beanstalk-dev
+EB_LOAD_BALANCER_TYPE=2
+EB_SPOT_FLEET=n
+EB_INSTANCE_TYPE=t3.micro
+EB_SETUP_SSH=n
+```
+
+3. Run the EB setup script:
+```bash
+npm run setup:eb
+```
+
+This script will:
+- Load configuration from `.env` file
+- Check if EB is initialized (if not, run `eb init` with your config)
+- Check if environment exists (if not, run `eb create` with your config)
+- Automatically answer all prompts using your `.env` variables
+- Deploy your application automatically
+
+Or run scripts directly:
+```bash
+chmod +x setup.sh setup-eb.sh
+./setup.sh          # Check and install prerequisites
+./setup-eb.sh        # Initialize and create EB environment
+```
+
+### Available NPM Commands
+
+- `npm run setup` - Run automated setup script (checks prerequisites)
+- `npm run setup:eb` - Initialize and create EB environment
+- `npm run deploy` - Deploy application updates (`eb deploy`)
+- `npm run status` - Check environment status (`eb status`)
+- `npm run logs` - View application logs (`eb logs`)
+- `npm run open` - Open application in browser (`eb open`)
+
+### Manual Step-by-Step Guide
+
+If you prefer manual setup or want to understand each step:
+
+#### 1.1 Install AWS CLI
+
+**On Linux/WSL2:**
+```bash
+# Download and install AWS CLI
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
+
+# Verify installation
+aws --version
+```
+
+**On macOS:**
+```bash
+brew install awscli
+```
+
+#### 1.2 Install EB CLI (Elastic Beanstalk CLI)
+
+Choose one of the following methods:
+
+**Option A: Using pip3 (Recommended for Linux/WSL2)**
+```bash
+# Install pip3 if not available
+sudo apt-get update
+sudo apt-get install python3-pip
+
+# Install EB CLI
+pip3 install awsebcli
+
+# Verify installation
+eb --version
+```
+
+**Option B: Using Homebrew (macOS/Linux with Homebrew)**
+```bash
+brew install awsebcli
+```
+
+#### 1.3 Install Node.js Dependencies
+
+```bash
+npm install
+```
+
+### Step 2: AWS Account Setup
+
+#### 2.2 Create IAM User with Permissions
+1. Go to IAM Console → Users → Create User
+2. Attach policy: `AWSElasticBeanstalkFullAccess` (or more restrictive custom policy)
+3. Create Access Key (Access Key ID and Secret Access Key)
+4. Save credentials securely
+
+#### 2.3 Configure AWS Credentials
+
+**Method 1: Using AWS CLI**
+```bash
+aws configure
+```
+You'll be prompted for:
+- AWS Access Key ID: [Enter your access key]
+- AWS Secret Access Key: [Enter your secret key]
+- Default region name: `eu-central-1` (or your preferred region)
+- Default output format: `json`
+
+**Method 2: Environment Variables**
+```bash
+export AWS_ACCESS_KEY_ID=your_access_key
+export AWS_SECRET_ACCESS_KEY=your_secret_key
+export AWS_DEFAULT_REGION=eu-central-1
+```
+
+**Verify credentials:**
+```bash
+aws sts get-caller-identity
+```
+You should see your account details.
+
+### Step 3: Initialize Elastic Beanstalk
+
+```bash
+eb init
+```
+
+You'll be prompted with the following:
+
+1. **Select a region**: Choose your AWS region (e.g., `eu-central-1`)
+2. **Enter Application Name**: Enter a name (e.g., `express-beanstalk`) or press Enter for default
+3. **Do you want to set up SSH for your instances?**: 
+   - Type `y` if you want SSH access (recommended for debugging)
+   - Type `n` if you don't need SSH access
+4. **Select a keypair**: If you chose SSH, select or create a keypair
+
+This creates `.elasticbeanstalk/config.yml` in your project.
+
+### Step 4: Create Elastic Beanstalk Environment
+
+```bash
+eb create
+```
+
+You'll be prompted with the following:
+
+1. **Enter Environment Name**: 
+   - Enter a unique name (e.g., `express-beanstalk-dev`)
+   - Or press Enter for default: `express-beanstalk-dev`
+   - Must be unique across your AWS account
+
+2. **Enter DNS CNAME prefix**: 
+   - Enter a unique subdomain name (e.g., `express-beanstalk-dev`)
+   - Your app will be accessible at: `{cname-prefix}.{region}.elasticbeanstalk.com`
+   - Must be 4-40 characters, start with a letter, can contain letters, numbers, and hyphens
+
+3. **Select a load balancer type**:
+   - **1) classic** - Legacy, not recommended
+   - **2) application** - **Recommended** (default, press Enter)
+   - **3) network** - For high-performance TCP/UDP, not for web apps
+   - **Press Enter** to accept default (Application Load Balancer)
+
+4. **Would you like to enable Spot Fleet requests?**:
+   - Type `N` (recommended for basic deployments)
+   - Spot instances are cheaper but can be interrupted
+   - On-Demand instances are more reliable
+
+The environment creation will take **5-10 minutes**. You'll see progress messages.
+
+### Step 5: Monitor Environment Creation
+
+While the environment is being created, you can check status:
+
+```bash
+eb status
+```
+
+Watch for:
+- **Status**: Changes from `Launching` → `Ready`
+- **Health**: Changes from `Grey` → `Green` or `Yellow`
+- **Deployed Version**: Should show version number when ready
+
+**Monitor in real-time:**
+```bash
+watch -n 5 eb status
+```
+(Press Ctrl+C to stop)
+
+### Step 6: Verify Deployment
+
+Once the environment is ready (Status: `Ready`, Health: `Green`):
+
+1. **Open your application:**
+   ```bash
+   eb open
+   ```
+   This opens your app in the browser.
+
+2. **Or visit manually:**
+   ```
+   http://{your-cname-prefix}.{region}.elasticbeanstalk.com
+   ```
+   Example: `http://express-beanstalk-dev.eu-central-1.elasticbeanstalk.com`
+
+3. **Test endpoints:**
+   - Root: `http://your-url/` - Should show welcome message
+   - Health: `http://your-url/health` - Should show health status
+
+### Step 7: View Logs (Optional)
+
+```bash
+eb logs
+```
+
+This downloads and displays application logs. Note: Environment must be in `Ready` state.
+
+### Step 8: Future Deployments
+
+After making changes to your code:
+
+```bash
+# Deploy updates
+eb deploy
+
+# Check status
+eb status
+
+# Open updated app
+eb open
+```
+
+### Troubleshooting
+
+#### Environment Stuck in "Launching" State
+- Wait 10-15 minutes (normal for first-time setup)
+- Check AWS Console for detailed status
+- Run `eb status` periodically
+
+#### "Deployed Version: None" After Environment is Ready
+```bash
+eb deploy
+```
+
+#### View Detailed Logs
+```bash
+eb logs
+```
+
+#### Check Environment Health
+```bash
+eb health
+```
+
+#### SSH into Instance (if enabled)
+```bash
+eb ssh
+```
+
+### Manual Deployment (Alternative Method)
+
+If you prefer not to use EB CLI:
+
+1. **Create a ZIP file** (excluding node_modules):
+   ```bash
+   zip -r app.zip . -x "node_modules/*" ".git/*" "*.log" ".ebignore"
+   ```
+
+2. **Upload via AWS Console:**
+   - Go to [Elastic Beanstalk Console](https://console.aws.amazon.com/elasticbeanstalk/)
+   - Select your application
+   - Click "Upload and Deploy"
+   - Select your ZIP file
+   - Click "Deploy"
+
+## Endpoints
+
+- `GET /` - Welcome message with server info
+- `GET /health` - Health check endpoint
+
+## Environment Variables
+
+The application uses the following environment variables:
+
+- `PORT` - Server port (defaults to 8080)
+- `NODE_ENV` - Environment (development, production, etc.)
+
+## Notes
+
+- The application listens on the port specified by the `PORT` environment variable (Elastic Beanstalk sets this automatically)
+- Health check endpoint is available at `/health` for load balancer health checks
+
